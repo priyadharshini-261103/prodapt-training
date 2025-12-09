@@ -1,0 +1,6 @@
+#pyautogen
+openai
+ag2
+autogen-agentchat
+python-dotenv
+#https://pypi.org/project/ag2/

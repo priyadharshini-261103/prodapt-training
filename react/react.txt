@@ -1,0 +1,58 @@
+import React, { useState } from "react";
+ 
+function App() {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    message: ""
+  });
+ 
+  // This function updates form values when user types
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
+ 
+  // ← Here is the updated handleSubmit that sends data to FastAPI
+  const handleSubmit = async (e) => {
+    e.preventDefault(); // prevent page refresh
+    try {
+      const res = await fetch("http://127.0.0.1:9092/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData) // send form data as JSON
+      });
+      const data = await res.json();
+      console.log("Response from backend:", data);
+      alert("Form submitted! ID: " + data.id); // optional popup
+      setFormData({ name: "", email: "", message: "" }); // reset form
+    } catch (err) {
+      console.error("Error:", err);
+    }
+  };
+ 
+  return (
+    <div style={{ margin: "50px", maxWidth: "500px" }}>
+      <h2>Contact Form</h2>
+      <form onSubmit={handleSubmit}>
+        <div>
+          <label>Name:</label><br/>
+          <input type="text" name="name" value={formData.name} onChange={handleChange} required />
+        </div>
+        <div>
+          <label>Email:</label><br/>
+          <input type="email" name="email" value={formData.email} onChange={handleChange} required />
+        </div>
+        <div>
+          <label>Message:</label><br/>
+          <textarea name="message" value={formData.message} onChange={handleChange} />
+        </div>
+        <button type="submit">Submit</button>
+      </form>
+    </div>
+  );
+}
+ 
+export default App;

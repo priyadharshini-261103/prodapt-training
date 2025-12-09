@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dynamic Calculator with Expression Parsing</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 40px auto;
+    max-width: 600px;
+    padding: 0 20px;
+    background: #f0f4f8;
+    color: #222;
+  }
+  h1 {
+    text-align: center;
+  }
+  input[type="text"] {
+    width: 100%;
+    font-size: 1.5rem;
+    padding: 10px 15px;
+    border-radius: 6px;
+    border: 2px solid #ccc;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.3s ease;
+  }
+  input[type="text"].invalid {
+    border-color: #e74c3c;
+    background-color: #fceaea;
+  }
+  button {
+    margin-top: 15px;
+    padding: 12px 25px;
+    font-size: 1.2rem;
+    border: none;
+    background-color: #0077ff;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  button:hover {
+    background-color: #005fcc;
+  }
+  #result {
+    margin-top: 20px;
+    font-size: 1.4rem;
+    font-weight: 600;
+  }
+  #steps {
+    margin-top: 20px;
+    background: #fff;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 0 8px #bbb;
+    max-height: 250px;
+    overflow-y: auto;
+    font-family: monospace;
+    white-space: pre-wrap;
+    font-size: 1rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>Dynamic Calculator</h1>
+<input id="exprInput" type="text" placeholder="Enter expression, e.g. (5 + 2) * 3 - 10 / (4 - 2)" />
+<button id="calcBtn">Calculate</button>
+
+<div id="result"></div>
+<div id="steps"></div>
+
+<script>
+  const exprInput = document.getElementById('exprInput');
+  const calcBtn = document.getElementById('calcBtn');
+  const resultDiv = document.getElementById('result');
+  const stepsDiv = document.getElementById('steps');
+
+  // Operator precedence
+  const precedence = {
+    '+': 1,
+    '-': 1,
+    '*': 2,
+    '/': 2,
+  };
+
+  // Check if char is operator
+  function isOperator(c) {
+    return ['+', '-', '*', '/'].includes(c);
+  }
+
+  // Convert infix expression string to tokens (numbers, operators, parentheses)
+  function tokenize(expr) {
+    const tokens = [];
+    let numberBuffer = '';
+    for (let i = 0; i < expr.length; i++) {
+      const char = expr[i];
+      if (char === ' ') continue;
+
+      if ('0123456789.'.includes(char)) {
+        numberBuffer += char;
+      } else {
+        if (numberBuffer.length > 0) {
+          tokens.push(numberBuffer);
+          numberBuffer = '';
+        }
+        if (isOperator(char) || char === '(' || char === ')') {
+          tokens.push(char);
+        } else {
+          throw new Error(`Invalid character: ${char}`);
+        }
+      }
+    }
+    if (numberBuffer.length > 0) {
+      tokens.push(numberBuffer);
+    }
+    return tokens;
+  }
+
+  // Shunting Yard Algorithm: Convert infix tokens to RPN tokens
+  function toRPN(tokens) {
+    const outputQueue = [];
+    const operatorStack = [];
+
+    for (let token of tokens) {
+      if (!isNaN(token)) {
+        outputQueue.push(token);
+      } else if (isOperator(token)) {
+        while (
+          operatorStack.length > 0 &&
+          isOperator(operatorStack[operatorStack.length - 1]) &&
+          (
+            (precedence[token] < precedence[operatorStack[operatorStack.length - 1]]) ||
+            (precedence[token] === precedence[operatorStack[operatorStack.length - 1]])
+          ) &&
+          (operatorStack[operatorStack.length - 1] !== '(')
+        ) {
+          outputQueue.push(operatorStack.pop());
+        }
+        operatorStack.push(token);
+      } else if (token === '(') {
+        operatorStack.push(token);
+      } else if (token === ')') {
+        while (
+          operatorStack.length > 0 &&
+          operatorStack[operatorStack.length - 1] !== '('
+        ) {
+          outputQueue.push(operatorStack.pop());
+        }
+        if (operatorStack.length === 0) {
+          throw new Error("Mismatched parentheses");
+        }
+        operatorStack.pop(); // remove '('
+      }
+    }
+
+    while (operatorStack.length > 0) {
+      const op = operatorStack.pop();
+      if (op === '(' || op === ')') {
+        throw new Error("Mismatched parentheses");
+      }
+      outputQueue.push(op);
+    }
+    return outputQueue;
+  }
+
+  // Evaluate RPN expression with step-by-step
+  function evalRPN(rpnTokens) {
+    const stack = [];
+    const steps = [];
+
+    for (let token of rpnTokens) {
+      if (!isNaN(token)) {
+        stack.push(parseFloat(token));
+        steps.push(`Push ${token} -> Stack: [${stack.join(', ')}]`);
+      } else if (isOperator(token)) {
+        if (stack.length < 2) {
+          throw new Error("Invalid expression");
+        }
+        const b = stack.pop();
+        const a = stack.pop();
+        let res;
+        switch(token) {
+          case '+': res = a + b; break;
+          case '-': res = a - b; break;
+          case '*': res = a * b; break;
+          case '/': 
+            if (b === 0) throw new Error("Division by zero");
+            res = a / b; 
+            break;
+          default: throw new Error("Unknown operator");
+        }
+        stack.push(res);
+        steps.push(`Compute ${a} ${token} ${b} = ${res} -> Stack: [${stack.join(', ')}]`);
+      }
+    }
+    if (stack.length !== 1) {
+      throw new Error("Invalid expression");
+    }
+    return { result: stack[0], steps };
+  }
+
+  function calculateExpression(expr) {
+    try {
+      exprInput.classList.remove('invalid');
+      resultDiv.textContent = '';
+      stepsDiv.textContent = '';
+
+      const tokens = tokenize(expr);
+      const rpn = toRPN(tokens);
+      const { result, steps } = evalRPN(rpn);
+
+      resultDiv.textContent = `Result: ${result}`;
+      stepsDiv.textContent = 'Steps:\n' + steps.join('\n');
+    } catch (e) {
+      exprInput.classList.add('invalid');
+      resultDiv.textContent = 'Error: ' + e.message;
+      stepsDiv.textContent = '';
+    }
+  }
+
+  calcBtn.addEventListener('click', () => {
+    const expr = exprInput.value;
+    calculateExpression(expr);
+  });
+
+  // Also allow Enter key to trigger calculation
+  exprInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      calcBtn.click();
+    }
+  });
+</script>
+
+</body>
+</html>

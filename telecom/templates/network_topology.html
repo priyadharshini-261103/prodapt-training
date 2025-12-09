@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Network Topology Visualization</title>
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.6/vis-network.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.6/vis-network.min.css" rel="stylesheet" type="text/css" />
+    <style type="text/css">
+        #mynetwork {
+            width: 100%;
+            height: 750px;
+            background-color: #ffffff;
+            border: 1px solid lightgray;
+        }
+        .network-tooltip {
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div id="mynetwork"></div>
+    <script type="text/javascript">
+        // Initialize network data
+        var nodes = new vis.DataSet({{nodes|safe}});
+        var edges = new vis.DataSet({{edges|safe}});
+        
+        // Create network container
+        var container = document.getElementById('mynetwork');
+        var data = {
+            nodes: nodes,
+            edges: edges
+        };
+        
+        // Network options
+        var options = {
+            nodes: {
+                shape: 'dot',
+                size: 20,
+                font: {
+                    size: 14,
+                    color: '#333333'
+                },
+                borderWidth: 2,
+                shadow: true
+            },
+            edges: {
+                width: 2,
+                shadow: true,
+                smooth: {
+                    type: 'continuous'
+                }
+            },
+            physics: {
+                forceAtlas2Based: {
+                    gravitationalConstant: -50,
+                    centralGravity: 0.01,
+                    springLength: 100,
+                    springConstant: 0.08
+                },
+                maxVelocity: 50,
+                solver: 'forceAtlas2Based',
+                timestep: 0.35,
+                stabilization: { iterations: 150 }
+            },
+            interaction: {
+                hover: true,
+                navigationButtons: true,
+                keyboard: true
+            },
+            groups: {
+                router: {
+                    color: {background: '#ff0000', border: '#cc0000'},
+                    shape: 'diamond'
+                },
+                switch: {
+                    color: {background: '#00ff00', border: '#00cc00'},
+                    shape: 'square'
+                },
+                firewall: {
+                    color: {background: '#0000ff', border: '#0000cc'},
+                    shape: 'triangle'
+                },
+                server: {
+                    color: {background: '#ffff00', border: '#cccc00'},
+                    shape: 'box'
+                },
+                workstation: {
+                    color: {background: '#ff00ff', border: '#cc00cc'},
+                    shape: 'circle'
+                }
+            }
+        };
+        
+        // Create network
+        var network = new vis.Network(container, data, options);
+        
+        // Add tooltips
+        var tooltip = document.createElement("div");
+        tooltip.className = "network-tooltip";
+        tooltip.style.display = "none";
+        document.body.appendChild(tooltip);
+        
+        network.on("hoverNode", function (params) {
+            var node = nodes.get(params.node);
+            tooltip.innerHTML = `
+                <strong>${node.label}</strong><br>
+                Type: ${node.group}<br>
+                IP: ${node.title}<br>
+                Location: ${node.location || 'N/A'}
+            `;
+            tooltip.style.display = "block";
+            tooltip.style.left = params.event.pageX + 5 + "px";
+            tooltip.style.top = params.event.pageY + 5 + "px";
+        });
+        
+        network.on("hoverEdge", function (params) {
+            var edge = edges.get(params.edge);
+            tooltip.innerHTML = edge.title;
+            tooltip.style.display = "block";
+            tooltip.style.left = params.event.pageX + 5 + "px";
+            tooltip.style.top = params.event.pageY + 5 + "px";
+        });
+        
+        network.on("blurNode", function () {
+            tooltip.style.display = "none";
+        });
+        
+        network.on("blurEdge", function () {
+            tooltip.style.display = "none";
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+f=open("new.txt","r+")
+f.write(" hi\n")
+f.write(" hellooo")
+f.seek(0)
+print(f.read())
+f.close()

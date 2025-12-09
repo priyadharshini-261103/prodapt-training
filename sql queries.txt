@@ -1,0 +1,711 @@
+to open sql in cmd
+mysql -u root -p
+
+
+mysql> create database mydb;
+Query OK, 1 row affected (0.04 sec)
+
+
+mysql> select database();
++------------+
+| database() |
++------------+
+| NULL       |
++------------+
+1 row in set (0.00 sec)
+
+
+mysql> show databases;
++--------------------+
+| Database           |
++--------------------+
+| information_schema |
+| mydb               |
+| mysql              |
+| performance_schema |
+| sakila             |
+| sys                |
+| world              |
++--------------------+
+7 rows in set (0.02 sec)
+
+
+mysql> use mydb;
+Database changed
+
+
+mysql> select database();
++------------+
+| database() |
++------------+
+| mydb       |
++------------+
+1 row in set (0.00 sec)
+
+mysql> show tables;
++----------------+
+| Tables_in_demo |
++----------------+
+| stud           |
++----------------+
+
+
+mysql> drop database table name;
+
+
+mysql> create table student(
+    -> id int,
+    -> name text);
+Query OK, 0 rows affected (0.03 sec)
+
+
+mysql> desc student;
++-------+------+------+-----+---------+-------+
+| Field | Type | Null | Key | Default | Extra |
++-------+------+------+-----+---------+-------+
+| id    | int  | YES  |     | NULL    |       |
+| name  | text | YES  |     | NULL    |       |
++-------+------+------+-----+---------+-------+
+2 rows in set (0.01 sec)
+
+
+mysql> insert into student values(1,"A");
+Query OK, 1 row affected (0.01 sec)
+
+
+mysql> create table new1 as select * from student;
+Query OK, 1 row affected (0.03 sec)
+Records: 1  Duplicates: 0  Warnings: 0
+
+
+mysql> desc new1;
++-------+------+------+-----+---------+-------+
+| Field | Type | Null | Key | Default | Extra |
++-------+------+------+-----+---------+-------+
+| id    | int  | YES  |     | NULL    |       |
+| name  | text | YES  |     | NULL    |       |
++-------+------+------+-----+---------+-------+
+2 rows in set (0.00 sec)
+
+
+mysql> select * from new1;
++------+------+
+| id   | name |
++------+------+
+|    1 | A    |
++------+------+
+1 row in set (0.00 sec)
+
+
+mysql> create table new2 as select * from student where 1=0;
+Query OK, 0 rows affected (0.03 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+
+mysql> desc new2;
++-------+------+------+-----+---------+-------+
+| Field | Type | Null | Key | Default | Extra |
++-------+------+------+-----+---------+-------+
+| id    | int  | YES  |     | NULL    |       |
+| name  | text | YES  |     | NULL    |       |
++-------+------+------+-----+---------+-------+
+2 rows in set (0.00 sec)
+
+
+mysql> select * from new2;
+Empty set (0.00 sec)
+
+
+mysql> create table new3 like student;
+Query OK, 0 rows affected (0.03 sec)
+
+
+mysql> show tables;
++----------------+
+| Tables_in_mydb |
++----------------+
+| new1           |
+| new2           |
+| new3           |
+| student        |
++----------------+
+4 rows in set (0.01 sec)
+
+mysql> create temporary table t1(id int,name text);
+Query OK, 0 rows affected (0.00 sec)
+
+
+mysql> show tables;
++----------------+
+| Tables_in_mydb |
++----------------+
+| new1           |
+| new2           |
+| new3           |
+| student        |
++----------------+
+4 rows in set (0.00 sec)
+
+
+mysql> desc t1;
++-------+------+------+-----+---------+-------+
+| Field | Type | Null | Key | Default | Extra |
++-------+------+------+-----+---------+-------+
+| id    | int  | YES  |     | NULL    | NULL  |
+| name  | text | YES  |     | NULL    | NULL  |
++-------+------+------+-----+---------+-------+
+2 rows in set (0.00 sec)
+
+
+partitioning table 
+
+
+
+
+datatypes:
+mysql> create table num(n1 tinyint);
+Query OK, 0 rows affected (0.04 sec)
+
+mysql> insert into num values(127);
+Query OK, 1 row affected (0.01 sec)
+
+mysql>  alter table num add n2 MEDIUMINT;
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> desc num;
++-------+-----------+------+-----+---------+-------+
+| Field | Type      | Null | Key | Default | Extra |
++-------+-----------+------+-----+---------+-------+
+| n1    | tinyint   | YES  |     | NULL    |       |
+| n2    | mediumint | YES  |     | NULL    |       |
++-------+-----------+------+-----+---------+-------+
+2 rows in set (0.00 sec)
+
+mysql> insert into num values(127,32767);
+Query OK, 1 row affected (0.01 sec)
+
+mysql> insert into num values(127,32768);
+Query OK, 1 row affected (0.01 sec)
+
+mysql>  alter table num add n3 INT;
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> insert into num values(127,32767,987567411);
+Query OK, 1 row affected (0.01 sec)
+
+mysql>  alter table num add n4 BIGINT;
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> desc num;
++-------+-----------+------+-----+---------+-------+
+| Field | Type      | Null | Key | Default | Extra |
++-------+-----------+------+-----+---------+-------+
+| n1    | tinyint   | YES  |     | NULL    |       |
+| n2    | mediumint | YES  |     | NULL    |       |
+| n3    | int       | YES  |     | NULL    |       |
+| n4    | bigint    | YES  |     | NULL    |       |
++-------+-----------+------+-----+---------+-------+
+4 rows in set (0.00 sec)
+
+mysql>  alter table num add n5 numeric(8,2);
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> desc num;
++-------+--------------+------+-----+---------+-------+
+| Field | Type         | Null | Key | Default | Extra |
++-------+--------------+------+-----+---------+-------+
+| n1    | tinyint      | YES  |     | NULL    |       |
+| n2    | mediumint    | YES  |     | NULL    |       |
+| n3    | int          | YES  |     | NULL    |       |
+| n4    | bigint       | YES  |     | NULL    |       |
+| n5    | decimal(8,2) | YES  |     | NULL    |       |
++-------+--------------+------+-----+---------+-------+
+5 rows in set (0.00 sec)
+
+mysql> insert into num values(127,32767,987567411,9888,787.7);
+Query OK, 1 row affected (0.01 sec)
+
+mysql>  insert into num values(127,32767,987567411,9888,7877777.7);
+ERROR 1264 (22003): Out of range value for column 'n5' at row 1
+mysql>  insert into num values(127,32767,987567411,9888,787777.7);
+Query OK, 1 row affected (0.01 sec)
+
+mysql>  alter table num add n6 float(8,2);
+Query OK, 0 rows affected, 1 warning (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 1
+
+mysql> desc num;
++-------+--------------+------+-----+---------+-------+
+| Field | Type         | Null | Key | Default | Extra |
++-------+--------------+------+-----+---------+-------+
+| n1    | tinyint      | YES  |     | NULL    |       |
+| n2    | mediumint    | YES  |     | NULL    |       |
+| n3    | int          | YES  |     | NULL    |       |
+| n4    | bigint       | YES  |     | NULL    |       |
+| n5    | decimal(8,2) | YES  |     | NULL    |       |
+| n6    | float(8,2)   | YES  |     | NULL    |       |
++-------+--------------+------+-----+---------+-------+
+6 rows in set (0.00 sec)
+
+mysql> create table string(s1 char);
+Query OK, 0 rows affected (0.05 sec)
+
+mysql> insert into string values('a');
+Query OK, 1 row affected (0.01 sec)
+
+mysql> insert into string values('ab');
+ERROR 1406 (22001): Data too long for column 's1' at row 1
+mysql> desc string;
++-------+---------+------+-----+---------+-------+
+| Field | Type    | Null | Key | Default | Extra |
++-------+---------+------+-----+---------+-------+
+| s1    | char(1) | YES  |     | NULL    |       |
++-------+---------+------+-----+---------+-------+
+1 row in set (0.00 sec)
+
+mysql> alter table string add s2 char(5);
+Query OK, 0 rows affected (0.03 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> alter table string add s3 varchar(555);
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> alter table string add s4 tinytext;
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> alter table string add s5 text;
+Query OK, 0 rows affected (0.03 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> alter table string add s6 mediumtext;
+Query OK, 0 rows affected (0.03 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> alter table string add s7 longtext;
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> desc string;
++-------+--------------+------+-----+---------+-------+
+| Field | Type         | Null | Key | Default | Extra |
++-------+--------------+------+-----+---------+-------+
+| s1    | char(1)      | YES  |     | NULL    |       |
+| s2    | char(5)      | YES  |     | NULL    |       |
+| s3    | varchar(555) | YES  |     | NULL    |       |
+| s4    | tinytext     | YES  |     | NULL    |       |
+| s5    | text         | YES  |     | NULL    |       |
+| s6    | mediumtext   | YES  |     | NULL    |       |
+| s7    | longtext     | YES  |     | NULL    |       |
++-------+--------------+------+-----+---------+-------+
+7 rows in set (0.00 sec)
+
+mysql> alter table string add gender enum('female','male');
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> desc string;
++--------+-----------------------+------+-----+---------+-------+
+| Field  | Type                  | Null | Key | Default | Extra |
++--------+-----------------------+------+-----+---------+-------+
+| s1     | char(1)               | YES  |     | NULL    |       |
+| s2     | char(5)               | YES  |     | NULL    |       |
+| s3     | varchar(555)          | YES  |     | NULL    |       |
+| s4     | tinytext              | YES  |     | NULL    |       |
+| s5     | text                  | YES  |     | NULL    |       |
+| s6     | mediumtext            | YES  |     | NULL    |       |
+| s7     | longtext              | YES  |     | NULL    |       |
+| gender | enum('female','male') | YES  |     | NULL    |       |
++--------+-----------------------+------+-----+---------+-------+
+8 rows in set (0.00 sec)
+
+mysql> insert into string(gender) values('k');
+ERROR 1265 (01000): Data truncated for column 'gender' at row 1
+mysql> insert into string(gender) values('female');
+Query OK, 1 row affected (0.01 sec)
+
+mysql> insert into string(gender) values('female','male');
+ERROR 1136 (21S01): Column count doesn't match value count at row 1
+mysql> insert into string add course set('java','python','c');
+ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'add course set('java','python','c')' at line 1
+mysql> alter table string add course set('java','python','c');
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+ERROR 1136 (21S01): Column count doesn't match value count at row 1
+mysql> insert into string(course) values("java,python,c");
+Query OK, 1 row affected (0.01 sec)
+
+mysql> insert into string(course) values("java,python,c++");
+ERROR 1265 (01000): Data truncated for column 'course' at row 1
+mysql> insert into string(course) values("java,python");
+Query OK, 1 row affected (0.01 sec)
+
+mysql> select * from string;
++------+-------+------+------+------+------+------+--------+---------------+
+| s1   | s2    | s3   | s4   | s5   | s6   | s7   | gender | course        |
++------+-------+------+------+------+------+------+--------+---------------+
+| a    | NULL  | NULL | NULL | NULL | NULL | NULL | NULL   | NULL          |
+| a    | abcde | NULL | NULL | NULL | NULL | NULL | NULL   | NULL          |
+| NULL | NULL  | NULL | NULL | NULL | NULL | NULL | female | NULL          |
+| NULL | NULL  | NULL | NULL | NULL | NULL | NULL | NULL   | java,python,c |
+| NULL | NULL  | NULL | NULL | NULL | NULL | NULL | NULL   | java,python   |
++------+-------+------+------+------+------+------+--------+---------------+
+5 rows in set (0.00 sec)
+
+mysql> alter table string add column img blob;
+Query OK, 0 rows affected (0.04 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> alter table string add column img1 longblob;
+Query OK, 0 rows affected (0.03 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> alter table string add column img2 varbinary(10000);
+Query OK, 0 rows affected (0.03 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> create table dt(joining date);
+Query OK, 0 rows affected (0.04 sec)
+
+mysql> desc dt;
++---------+------+------+-----+---------+-------+
+| Field   | Type | Null | Key | Default | Extra |
++---------+------+------+-----+---------+-------+
+| joining | date | YES  |     | NULL    |       |
++---------+------+------+-----+---------+-------+
+1 row in set (0.00 sec)
+
+mysql> insert into dt values(now());
+Query OK, 1 row affected, 1 warning (0.01 sec)
+
+mysql> select * from dt;
++------------+
+| joining    |
++------------+
+| 2025-09-02 |
++------------+
+1 row in set (0.00 sec)
+
+mysql> alter table dt add column d1 datetime;
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> desc dt;
++---------+----------+------+-----+---------+-------+
+| Field   | Type     | Null | Key | Default | Extra |
++---------+----------+------+-----+---------+-------+
+| joining | date     | YES  |     | NULL    |       |
+| d1      | datetime | YES  |     | NULL    |       |
++---------+----------+------+-----+---------+-------+
+2 rows in set (0.00 sec)
+
+mysql> insert into dt values(now(),now());
+Query OK, 1 row affected, 1 warning (0.01 sec)
+
+mysql> select * from dt;
++------------+---------------------+
+| joining    | d1                  |
++------------+---------------------+
+| 2025-09-02 | NULL                |
+| 2025-09-02 | 2025-09-02 10:46:50 |
++------------+---------------------+
+2 rows in set (0.00 sec)
+
+mysql> alter table dt add column d2 TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> insert into dt values(now(),now(),DEFAULT);
+Query OK, 1 row affected, 1 warning (0.01 sec)
+
+mysql> select * from dt;
++------------+---------------------+---------------------+
+| joining    | d1                  | d2                  |
++------------+---------------------+---------------------+
+| 2025-09-02 | NULL                | 2025-09-02 10:49:26 |
+| 2025-09-02 | 2025-09-02 10:46:50 | 2025-09-02 10:49:26 |
+| 2025-09-02 | 2025-09-02 10:49:45 | 2025-09-02 10:49:45 |
++------------+---------------------+---------------------+
+3 rows in set (0.00 sec)
+
+mysql> create table location(place point);
+Query OK, 0 rows affected (0.04 sec)
+
+mysql> desc location;
++-------+-------+------+-----+---------+-------+
+| Field | Type  | Null | Key | Default | Extra |
++-------+-------+------+-----+---------+-------+
+| place | point | YES  |     | NULL    |       |
++-------+-------+------+-----+---------+-------+
+1 row in set (0.00 sec)
+
+mysql> alter table dt add column obj json;
+Query OK, 0 rows affected (0.03 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+mysql> insert into dt(obj) values('{"name":"priya","city":"chennai"}');
+Query OK, 1 row affected (0.01 sec)
+
+mysql> select * from dt;
++------------+---------------------+---------------------+--------------------------------------+
+| joining    | d1                  | d2                  | obj                                  |
++------------+---------------------+---------------------+--------------------------------------+
+| 2025-09-02 | NULL                | 2025-09-02 10:49:26 | NULL                                 |
+| 2025-09-02 | 2025-09-02 10:46:50 | 2025-09-02 10:49:26 | NULL                                 |
+| 2025-09-02 | 2025-09-02 10:49:45 | 2025-09-02 10:49:45 | NULL                                 |
+| NULL       | NULL                | 2025-09-02 10:53:40 | {"city": "chennai", "name": "priya"} |
++------------+---------------------+---------------------+--------------------------------------+
+4 rows in set (0.00 sec)
+
+
+mysql> create table acc(id int,name varchar(225),balance int);
+Query OK, 0 rows affected (0.04 sec)
+
+mysql> insert into acc values(1,"Priya",12345);
+Query OK, 1 row affected (0.01 sec)
+
+mysql> select @autocommit;
++--------------------------+
+| @autocommit              |
++--------------------------+
+| NULL                     |
++--------------------------+
+1 row in set (0.00 sec)
+
+
+mysql> SET autocommit = 0;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> START TRANSACTION;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> UPDATE acc SET balance = balance + 100 WHERE id = 1;
+Query OK, 1 row affected (0.00 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+mysql> SAVEPOINT s1;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> UPDATE acc SET balance = balance + 200 WHERE id = 1;
+Query OK, 1 row affected (0.00 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+mysql> SAVEPOINT s2;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> SELECT * FROM acc;
++------+-------+---------+
+| id   | name  | balance |
++------+-------+---------+
+|    1 | Priya |   12645 |
++------+-------+---------+
+1 row in set (0.00 sec)
+
+mysql> ROLLBACK TO s1;
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> SELECT * FROM acc;
++------+-------+---------+
+| id   | name  | balance |
++------+-------+---------+
+|    1 | Priya |   12445 |
++------+-------+---------+
+1 row in set (0.00 sec)
+
+mysql> COMMIT;
+Query OK, 0 rows affected (0.00 sec)
+
+
+Procedures
+
+to create procedures
+
+delimiter @@
+
+mysql> create procedure getdata()
+
+    -> begin
+
+    -> select * from employees;
+
+    -> end @@     here we are using symbol to run
+
+Query OK, 0 rows affected (0.00 sec)
+ 
+mysql> delimiter ;                  this is closing the delimiter
+
+ 
+SHOW CREATE PROCEDURE subquerie.getdata\G           this is to show content of the procedure
+ 
+show procedure status where db='subquerie';          this lists the procedures
+ 
+
+mysql> show databases;
++--------------------+
+| Database           |
++--------------------+
+| demo               |
+| information_schema |
+| mydb               |
+| mysql              |
+| performance_schema |
+| sakila             |
+| sys                |
+| telecom            |
+| world              |
++--------------------+
+9 rows in set (0.08 sec)
+
+mysql> use mydb
+Database changed
+mysql> CREATE TABLE employee (
+    ->     id INT AUTO_INCREMENT PRIMARY KEY,
+    ->     name VARCHAR(100) NOT NULL,
+    ->     salary DECIMAL(10,2) NOT NULL,
+    ->     deptid INT NOT NULL,
+    ->     jobid INT NOT NULL
+    -> );
+Query OK, 0 rows affected (0.05 sec)
+
+mysql> INSERT INTO employee (name, salary, deptid, jobid) VALUES
+    -> ('Alice', 55000.00, 101, 1),
+    -> ('Bob', 60000.00, 102, 2),
+    -> ('Charlie', 75000.00, 101, 3),
+    -> ('Diana', 50000.00, 103, 2),
+    -> ('Ethan', 90000.00, 102, 4);
+Query OK, 5 rows affected (0.02 sec)
+Records: 5  Duplicates: 0  Warnings: 0
+
+mysql> delimiter !!
+mysql> create procedure getdata1(IN s1 INT)
+    -> begin
+    -> select * from employee where id > s1;
+    -> end !!
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> delimiter ;
+mysql> show procedure status where db='mydb';
++------+----------+-----------+----------------+---------------------+---------------------+---------------+---------+----------------------+----------------------+--------------------+
+| Db   | Name     | Type      | Definer        | Modified            | Created             | Security_type | Comment | character_set_client | collation_connection | Database Collation |
++------+----------+-----------+----------------+---------------------+---------------------+---------------+---------+----------------------+----------------------+--------------------+
+| mydb | getdata1 | PROCEDURE | root@localhost | 2025-09-11 10:40:06 | 2025-09-11 10:40:06 | DEFINER       |         | cp850                | cp850_general_ci     | utf8mb4_0900_ai_ci |
++------+----------+-----------+----------------+---------------------+---------------------+---------------+---------+----------------------+----------------------+--------------------+
+1 row in set (0.02 sec)
+
+mysql> call getdata1(2);
++----+---------+----------+--------+-------+
+| id | name    | salary   | deptid | jobid |
++----+---------+----------+--------+-------+
+|  3 | Charlie | 75000.00 |    101 |     3 |
+|  4 | Diana   | 50000.00 |    103 |     2 |
+|  5 | Ethan   | 90000.00 |    102 |     4 |
++----+---------+----------+--------+-------+
+3 rows in set (0.00 sec)
+
+Query OK, 0 rows affected (0.01 sec)
+
+
+mysql> delimiter $$
+mysql> create procedure getput(IN d1 INT,out sum INT)
+    -> begin
+    -> select count(*) into sum from employee where id > d1;
+    -> end $$
+Query OK, 0 rows affected (0.01 sec)
+
+mysql> delimiter ;
+mysql> call getput(2,@count);
+Query OK, 1 row affected (0.01 sec)
+
+mysql> select @count;
++--------+
+| @count |
++--------+
+|      3 |
++--------+
+1 row in set (0.00 sec)
+
+mysql> show create procedure getput;
++-----------+-----------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------+----------------------+----------------------+--------------------+
+| Procedure | sql_mode                                                                                                              | Create Procedure                                                                                                                            | character_set_client | collation_connection | Database Collation |
++-----------+-----------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------+----------------------+----------------------+--------------------+
+| getput    | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION | CREATE DEFINER=`root`@`localhost` PROCEDURE `getput`(IN d1 INT,out sum INT)
+begin
+select count(*) into sum from employee where id > d1;
+end | cp850                | cp850_general_ci     | utf8mb4_0900_ai_ci |
++-----------+-----------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------+----------------------+----------------------+--------------------+
+1 row in set (0.00 sec)
+
+
+
+Functions 
+
+mysql> delimiter %%
+mysql> create function addit(a int,b int)
+    -> returns int
+    -> deterministic
+    -> begin
+    -> return a + b;
+    -> end %%
+Query OK, 0 rows affected (0.01 sec)
+
+mysql> select addit(2,5);
+    -> %%
++------------+
+| addit(2,5) |
++------------+
+|          7 |
++------------+
+1 row in set (0.00 sec)
+
+mysql> delimiter ;
+mysql> select addit(2,7);
++------------+
+| addit(2,7) |
++------------+
+|          9 |
++------------+
+1 row in set (0.00 sec)
+
+mysql> delimiter %%
+mysql> create function bonus(extra int)
+    -> returns int
+    -> deterministic
+    -> begin
+    -> return extra +1000;
+    -> end %%
+Query OK, 0 rows affected (0.01 sec)
+
+mysql> delimiter ;
+mysql> select * from employee;
++----+---------+----------+--------+-------+
+| id | name    | salary   | deptid | jobid |
++----+---------+----------+--------+-------+
+|  1 | Alice   | 55000.00 |    101 |     1 |
+|  2 | Bob     | 60000.00 |    102 |     2 |
+|  3 | Charlie | 75000.00 |    101 |     3 |
+|  4 | Diana   | 50000.00 |    103 |     2 |
+|  5 | Ethan   | 90000.00 |    102 |     4 |
++----+---------+----------+--------+-------+
+5 rows in set (0.00 sec)
+
+mysql> select id,name,bonus(salary) as updated from employee;
++----+---------+---------+
+| id | name    | updated |
++----+---------+---------+
+|  1 | Alice   |   56000 |
+|  2 | Bob     |   61000 |
+|  3 | Charlie |   76000 |
+|  4 | Diana   |   51000 |
+|  5 | Ethan   |   91000 |
++----+---------+---------+
+5 rows in set (0.00 sec)
+
+
+
+

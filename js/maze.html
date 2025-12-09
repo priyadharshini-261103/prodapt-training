@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maze Path Finder with Stopwatch</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #fdf6e3;
+    color: #333;
+    text-align: center;
+    padding: 20px;
+  }
+  h1 {
+    margin-bottom: 0.2em;
+    color: #2d3a4a;
+  }
+  p {
+    margin-top: 0;
+    color: #555;
+  }
+  table {
+    margin: 20px auto;
+    border-collapse: collapse;
+  }
+  td {
+    width: 40px;
+    height: 40px;
+    font-size: 28px;
+    text-align: center;
+    vertical-align: middle;
+    border: 1px solid #aaa;
+    user-select: none;
+    cursor: default;
+    transition: background-color 0.3s;
+  }
+  td.wall {
+    background-color: #b03a2e;
+    color: white;
+  }
+  td.player {
+    background-color: #2176ae;
+    color: white;
+    font-weight: bold;
+  }
+  td.destination {
+    background-color: #4caf50;
+    color: white;
+    font-weight: bold;
+  }
+  #info {
+    margin-top: 15px;
+    font-size: 18px;
+  }
+  #message {
+    margin-top: 15px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #4caf50;
+    min-height: 24px;
+  }
+  button {
+    margin: 10px 5px;
+    background-color: #2176ae;
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.25s;
+  }
+  button:hover {
+    background-color: #145a86;
+  }
+</style>
+</head>
+<body>
+
+<h1>Maze Path Finder</h1>
+<p>Use arrow keys to move the 🔵 inside the maze. Reach the 🏁 to win!</p>
+
+<table id="maze"></table>
+
+<div id="info">
+  Steps: <span id="steps">0</span> |
+  Timer: <span id="timer">00:00</span>
+</div>
+
+<div>
+  <button id="start">Start Timer</button>
+  <button id="stop">Stop Timer</button>
+  <button id="reset">Reset Timer</button>
+</div>
+
+<div id="message"></div>
+
+<script>
+  // Maze legend: 0 = free path, 1 = wall, 2 = destination
+  const mazeGrid = [
+    [0,1,0,0,0,1,0,0,1,0],
+    [0,1,0,1,0,1,0,1,1,0],
+    [0,0,0,1,0,0,0,0,0,0],
+    [1,1,0,1,1,1,1,1,1,0],
+    [0,0,0,0,0,0,0,1,0,0],
+    [0,1,1,1,1,1,0,1,0,1],
+    [0,0,0,0,0,0,0,1,0,0],
+    [1,1,1,1,1,1,0,1,1,0],
+    [0,0,0,0,0,0,0,0,0,0],
+    [0,1,1,1,1,1,1,1,1,2]  // destination at last cell
+  ];
+
+  const rows = mazeGrid.length;
+  const cols = mazeGrid[0].length;
+
+  const mazeTable = document.getElementById('maze');
+  const stepsSpan = document.getElementById('steps');
+  const timerSpan = document.getElementById('timer');
+  const messageDiv = document.getElementById('message');
+  const startBtn = document.getElementById('start');
+  const stopBtn = document.getElementById('stop');
+  const resetBtn = document.getElementById('reset');
+
+  let playerPos = { row: 0, col: 0 };
+  let steps = 0;
+  let timer = 0; // seconds
+  let timerInterval = null;
+  let gameWon = false;
+
+  function renderMaze() {
+    mazeTable.innerHTML = '';
+    for (let r=0; r<rows; r++) {
+      const tr = document.createElement('tr');
+      for (let c=0; c<cols; c++) {
+        const td = document.createElement('td');
+        if (mazeGrid[r][c] === 1) {
+          td.classList.add('wall');
+          td.textContent = '❌';
+        } else if (mazeGrid[r][c] === 2) {
+          td.classList.add('destination');
+          td.textContent = '🏁';
+        } else {
+          td.textContent = '⬜';
+        }
+        if (r === playerPos.row && c === playerPos.col) {
+          td.classList.remove('wall', 'destination');
+          td.classList.add('player');
+          td.textContent = '🔵';
+        }
+        tr.appendChild(td);
+      }
+      mazeTable.appendChild(tr);
+    }
+  }
+
+  function formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+  }
+
+  function startTimer() {
+    if (timerInterval) return; // Already running
+    timerInterval = setInterval(() => {
+      timer++;
+      timerSpan.textContent = formatTime(timer);
+    }, 1000);
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  function resetTimer() {
+    stopTimer();
+    timer = 0;
+    timerSpan.textContent = formatTime(timer);
+  }
+
+  function movePlayer(dr, dc) {
+    if (gameWon) return;
+    const newRow = playerPos.row + dr;
+    const newCol = playerPos.col + dc;
+
+    if (newRow < 0 || newRow >= rows || newCol < 0 || newCol >= cols) return;
+    if (mazeGrid[newRow][newCol] === 1) return; // wall
+
+    playerPos = { row: newRow, col: newCol };
+    steps++;
+    stepsSpan.textContent = steps;
+    renderMaze();
+
+    if (mazeGrid[newRow][newCol] === 2) {
+      gameWon = true;
+      stopTimer();
+      messageDiv.textContent = `🎉 Congrats! You reached the destination in ${steps} steps and ${formatTime(timer)}.`;
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (gameWon) return;
+    switch(e.key) {
+      case 'ArrowUp': movePlayer(-1, 0); break;
+      case 'ArrowDown': movePlayer(1, 0); break;
+      case 'ArrowLeft': movePlayer(0, -1); break;
+      case 'ArrowRight': movePlayer(0, 1); break;
+    }
+  });
+
+  startBtn.addEventListener('click', () => {
+    if (!gameWon) startTimer();
+  });
+
+  stopBtn.addEventListener('click', () => {
+    stopTimer();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    stopTimer();
+    playerPos = { row: 0, col: 0 };
+    steps = 0;
+    gameWon = false;
+    stepsSpan.textContent = steps;
+    messageDiv.textContent = '';
+    resetTimer();
+    renderMaze();
+  });
+
+  // Initialize
+  renderMaze();
+  resetTimer();
+</script>
+
+</body>
+</html>

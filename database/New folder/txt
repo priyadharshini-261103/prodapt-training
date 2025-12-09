@@ -1,0 +1,13 @@
+mysql:
+select * from emp whre sal>50000
+select e1 * from emp e1 join dept d on e1.deptid=d.id where d.name!='hr'
+
+orm:
+
+//mam told  Emp1=session.query(emp).filter(emp.salacry>50000)
+session.query(Employee).filter(Employee.salary > 50000).all()
+emp1=(session.query(emp).join(emp.dept).filter(dep.name!='he'.all()));
+session.query(Employee).join(Department).filter(Department.name != "HR").all()
+emp2=(session.query(emp).filter(emp.name.like('ka%')).all())
+
+

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Typing Speed Test</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 0 20px;
+    background: #f9f9f9;
+    color: #222;
+  }
+  h1 {
+    text-align: center;
+  }
+  #sentence {
+    font-size: 1.4rem;
+    padding: 15px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 0 10px #ddd;
+    min-height: 70px;
+    margin-bottom: 15px;
+    line-height: 1.5;
+  }
+  #inputBox {
+    width: 100%;
+    font-size: 1.3rem;
+    padding: 10px;
+    border-radius: 6px;
+    border: 2px solid #ccc;
+    box-sizing: border-box;
+    outline: none;
+    margin-bottom: 15px;
+    transition: border-color 0.3s;
+  }
+  #inputBox.error {
+    border-color: #e74c3c;
+    background-color: #fceaea;
+  }
+  #results {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+  }
+  button {
+    margin-right: 10px;
+    background-color: #0077ff;
+    border: none;
+    color: white;
+    padding: 12px 20px;
+    font-size: 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  button:hover {
+    background-color: #005fcc;
+  }
+  #highlightedSentence {
+    font-size: 1.4rem;
+    min-height: 70px;
+    margin-bottom: 15px;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+  .correct {
+    color: green;
+  }
+  .incorrect {
+    color: red;
+    text-decoration: underline;
+  }
+  #leaderboard {
+    margin-top: 25px;
+  }
+  #leaderboard h2 {
+    text-align: center;
+  }
+  #leaderboard ol {
+    max-width: 300px;
+    margin: 0 auto;
+    padding-left: 20px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Typing Speed Test</h1>
+
+<div id="sentence"></div>
+<div id="highlightedSentence"></div>
+
+<input id="inputBox" type="text" placeholder="Start typing here..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+<div id="results"></div>
+
+<button id="retryBtn">Retry</button>
+<button id="nextBtn">Next Sentence</button>
+
+<div id="leaderboard">
+  <h2>Leaderboard (WPM)</h2>
+  <ol id="leaderboardList"></ol>
+</div>
+
+<script>
+  const sentences = [
+    "The quick brown fox jumps over the lazy dog.",
+    "Typing is a useful skill to have in the digital age.",
+    "Practice makes perfect when it comes to typing speed.",
+    "JavaScript is a versatile language used in web development.",
+    "Always keep your code clean and readable."
+  ];
+
+  const sentenceDiv = document.getElementById('sentence');
+  const inputBox = document.getElementById('inputBox');
+  const resultsDiv = document.getElementById('results');
+  const highlightedDiv = document.getElementById('highlightedSentence');
+  const retryBtn = document.getElementById('retryBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const leaderboardList = document.getElementById('leaderboardList');
+
+  let currentSentence = '';
+  let startTime = null;
+  let timerStarted = false;
+  let finished = false;
+
+  function loadRandomSentence() {
+    finished = false;
+    timerStarted = false;
+    startTime = null;
+    inputBox.value = '';
+    resultsDiv.textContent = '';
+    inputBox.classList.remove('error');
+    highlightedDiv.textContent = '';
+    currentSentence = sentences[Math.floor(Math.random() * sentences.length)];
+    sentenceDiv.textContent = currentSentence;
+    inputBox.disabled = false;
+    inputBox.focus();
+  }
+
+  function calculateWPM(charCount, durationSeconds) {
+    // WPM = (chars / 5) / (minutes)
+    return Math.round((charCount / 5) / (durationSeconds / 60));
+  }
+
+  function calculateAccuracy(input, target) {
+    let correct = 0;
+    for (let i = 0; i < input.length; i++) {
+      if (input[i] === target[i]) correct++;
+    }
+    return ((correct / target.length) * 100).toFixed(2);
+  }
+
+  function highlightMistakes(input, target) {
+    let highlighted = '';
+    for (let i = 0; i < target.length; i++) {
+      if (i < input.length) {
+        if (input[i] === target[i]) {
+          highlighted += `<span class="correct">${target[i]}</span>`;
+        } else {
+          highlighted += `<span class="incorrect">${target[i]}</span>`;
+        }
+      } else {
+        highlighted += target[i];
+      }
+    }
+    return highlighted;
+  }
+
+  function updateLeaderboard(wpm) {
+    let leaderboard = JSON.parse(localStorage.getItem('typingLeaderboard')) || [];
+    leaderboard.push({ wpm, date: new Date().toISOString() });
+    leaderboard.sort((a,b) => b.wpm - a.wpm);
+    if (leaderboard.length > 5) leaderboard = leaderboard.slice(0, 5);
+    localStorage.setItem('typingLeaderboard', JSON.stringify(leaderboard));
+    renderLeaderboard();
+  }
+
+  function renderLeaderboard() {
+    let leaderboard = JSON.parse(localStorage.getItem('typingLeaderboard')) || [];
+    leaderboardList.innerHTML = '';
+    leaderboard.forEach(({wpm, date}, i) => {
+      const d = new Date(date);
+      const li = document.createElement('li');
+      li.textContent = `${wpm} WPM - ${d.toLocaleDateString()} ${d.toLocaleTimeString()}`;
+      leaderboardList.appendChild(li);
+    });
+  }
+
+  inputBox.addEventListener('input', () => {
+    if (finished) return;
+
+    if (!timerStarted) {
+      startTime = Date.now();
+      timerStarted = true;
+    }
+
+    const input = inputBox.value;
+    highlightedDiv.innerHTML = highlightMistakes(input, currentSentence);
+
+    if (input === currentSentence) {
+      finishTest();
+    } else if (!currentSentence.startsWith(input)) {
+      inputBox.classList.add('error');
+    } else {
+      inputBox.classList.remove('error');
+    }
+  });
+
+  inputBox.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !finished) {
+      finishTest();
+    }
+  });
+
+  function finishTest() {
+    finished = true;
+    inputBox.disabled = true;
+    const duration = (Date.now() - startTime) / 1000;
+    const input = inputBox.value;
+
+    const wpm = calculateWPM(input.length, duration);
+    const accuracy = calculateAccuracy(input, currentSentence);
+
+    resultsDiv.innerHTML = `WPM: <strong>${wpm}</strong><br/>Accuracy: <strong>${accuracy}%</strong>`;
+    updateLeaderboard(wpm);
+  }
+
+  retryBtn.addEventListener('click', () => {
+    loadRandomSentence();
+  });
+
+  nextBtn.addEventListener('click', () => {
+    loadRandomSentence();
+  });
+
+  // Initial load
+  loadRandomSentence();
+  renderLeaderboard();
+</script>
+
+</body>
+</html>

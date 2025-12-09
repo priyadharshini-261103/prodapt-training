@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog</title>
+    <style>
+       
+        nav{
+            text-align: center;
+            padding: 20px;
+           
+        }
+        main{
+            display: flex;
+        }
+        article{
+            flex: 3;
+            
+            padding: 20px;
+            margin-right: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        aside{
+            flex:1;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        table{
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+
+
+        }
+        caption{
+            caption-side: top;
+            padding: 10px;
+        }
+        th,td{
+            border:1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1> Delicious bites blog</h1>
+        <p>Your dailydose of tasty recipes and foodie tips</p>
+    </header>
+    <nav>
+        <a href="#home">Home</a>
+        <a href="#about">Recipes</a>
+        <a href="#projects">Tips and sprinkles of magic</a>
+        <a href="#contact">Contact</a>
+    </nav>
+    <main>
+        <article>
+            <h2>fluffy Pankcakes recipe</h2>
+            <p> Strat your morning with yummy pancake</p>
+            <img src="pancake.webp" alt="pancake">
+            <h3> Nutrition Facts</h3>
+            <table>
+                <caption> Per serving (2 pancakes)</caption>
+                <thead>
+                    <tr>
+                        <th>Calories</th>
+                        <th>Carbs (g)</th>
+                        <th>Protein (g)</th>
+                        <th>Fat (g)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>230</td>
+                        <td>28</td>
+                        <td>6</td>
+                        <td>10</td>
+                    </tr>
+                </tbody>
+            </table>
+        </article>
+        <aside>
+            <h3>About the chef</h3>
+            <p>I'm Priya, a passionate food blogger sharing easy and tasty recipes from my kitchen to yours!</p>
+            <h4>Recent Recipes</h4>
+            <ul>
+                <li><a href="#">5-Munite smoothie bowl</a></li>
+                <li><a href="#">tasty and easy pink sauce pasta</a></li>
+                <li><a href="#">Homemade tasty hot chocolate premix</a></li>
+            </ul>
+        </aside>
+     </main>
+      <main>
+        <section>
+            <h2>FAQs</h2> 
+            <details>
+                <summary>What is this blog about?</summary>
+                <p>This is a food blog that shares easy recipes,tips and nutritional info</p>
+            </details>
+            <details>
+                <summary>Can i submit my own recipes?</summary>
+                <p>Yes! send us your recipe using the contact page</p>
+            </details>
+        </section>
+        </main>
+        <main>
+        <section>
+            <h2>Watch our cooking tutorial</h2>
+            <iframe width="560" height="315" src="https://www.youtube.com/embed/dU0Kn1V0UWM?si=HMdIUHmBwG2fjco2" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </section>
+        <section>
+            </section>
+            <h2>Listen to podcast</h2>
+            <audio controls>
+                <source src="examplelink">
+            </audio>
+        </section>
+        </main>
+        <main>
+        <section>
+            <h2>Canvas</h2>
+            <canvas id="mycanvas" width="300" height="200"></canvas> 
+            <section>
+                <script>
+                    const canvas=document.getElementById('mycanvas');
+                    const ctx=canvas.getContext('2d');
+                    ctx.fillStyle='#ff7f50';
+                    ctx.fillRect(20,20,100,50);
+                    ctx.font='16px Arial';
+                    ctx.fillStyle='#333';
+                    ctx.fillText('Hello Canvas!',20,100);
+                    ctx.stroke();
+                
+                </script>
+            </section>
+        </section>
+    </main>
+    <footer>
+        <p>&copy; 2025 Delicious Bites br Priya, All rights</p>
+    </footer>
+</body>
+</html>

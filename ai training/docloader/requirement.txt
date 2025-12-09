@@ -1,0 +1,13 @@
+fastapi
+python-dotenv
+openai
+streamlit
+langchain
+langchain-core
+langchain-openai
+langchain-community
+langchain[agents]
+python-dotenv
+bs4
+langchain-groq
+faiss-cpu

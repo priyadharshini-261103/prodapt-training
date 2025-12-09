@@ -1,0 +1,6 @@
+node -v
+npm -v
+bundlers
+parcel
+vite
+create-react-app

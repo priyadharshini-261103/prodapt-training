@@ -1,0 +1,189 @@
+# demo.py
+"""
+Comprehensive demo for Telecom Network Simulator
+------------------------------------------------
+This script demonstrates all core functionalities:
+1. Network setup
+2. Node/link management
+3. Flow simulation with QoS and ECMP
+4. Node/Link failure & rerouting
+5. Traffic analytics & dashboards
+6. Reporting & metrics
+"""
+
+import asyncio
+import time
+import uuid
+import matplotlib.pyplot as plt
+from typing import Dict, List, Tuple
+from telecom.network import Network
+from telecom.simulator import Simulator
+from telecom.visualizer import Visualizer
+from telecom.advanced_qos import AdvancedQoS
+from telecom.advanced_routing import AdvancedRouting
+from telecom.analytics import NetworkAnalytics
+
+net = Network(host="localhost", user="root", password="root", database="telecom")
+
+
+print("=== STEP 1: RESET DATABASE ===")
+net.reset_database()
+print("✅ Database reset complete\n")
+
+
+
+def print_section_header(title: str):
+    """Prints a formatted header for a new section."""
+    print("\n" + "="*80)
+    print(f"| {title.center(76)} |")
+    print("="*80)
+    time.sleep(1)
+
+def print_subsection_header(title: str):
+    """Prints a formatted header for a new subsection."""
+    print(f"\n--- {title} ---")
+    time.sleep(0.5)
+
+async def run_demo():
+    """Main function to run the entire project demonstration."""
+    
+    # Initialize all components
+    net = Network()
+    # Ensure Simulator, AdvancedQoS, and AdvancedRouting classes are correctly defined to accept these arguments.
+    qos = AdvancedQoS()
+    routing = AdvancedRouting(net)
+    sim = Simulator(net, qos, routing)
+    analytics = NetworkAnalytics(sim)
+
+    print_section_header("📡 Telecom Network Simulator Showcase")
+    print("Welcome! This demo will showcase the core functionalities of the network simulator in a real-world context.")
+    
+    # =========================================================================
+    # Phase 1: Network Setup & Basic Traffic Flow
+    # =========================================================================
+    print_section_header("Phase 1: Network Topology and Basic Traffic Flow")
+    
+    print_subsection_header("Building Network Topology...")
+    
+    # Create nodes
+    net.add_node("R1", "ROUTER")
+    net.add_node("R2", "ROUTER")
+    net.add_node("R3", "ROUTER")
+    net.add_node("H1", "HOST")
+    net.add_node("H2", "HOST")
+    net.add_node("S1", "SWITCH")
+
+    # Create links
+    net.add_link("H1", "S1", capacity=500, latency=5)
+    net.add_link("S1", "R1", capacity=400, latency=10)
+    net.add_link("R1", "R2", capacity=300, latency=20)
+    net.add_link("R1", "R3", capacity=250, latency=25)
+    net.add_link("R2", "H2", capacity=500, latency=15)
+    net.add_link("R3", "H2", capacity=200, latency=30)
+    
+    net.show_network()
+    print("✅ Initial topology created. We have a redundant path from R1 to H2 via R2 and R3.")
+    
+    print_subsection_header("Simulating Basic Data Traffic (HTTP)")
+    # Generate a simple HTTP flow (Low Priority)
+    flow_id_1 = f"HTTP-{uuid.uuid4().hex[:4]}"
+    print(f"➡️ Sending a low-priority HTTP flow (ID: {flow_id_1}) from H1 to H2.")
+    sim.add_flow("H1", "H2", count=20, qos=0, transport="TCP", app_type="Web", flow_id=flow_id_1)
+    
+    # Run the simulation for this flow
+    flow_results_1 = await sim.run_async(speed=0.05)
+    
+    # Log results
+    print("\n✨ Simulation for HTTP flow complete.")
+    
+    # =========================================================================
+    # Phase 2: Advanced QoS & Congestion
+    # =========================================================================
+    print_section_header("Phase 2: Advanced QoS, Congestion, and MPLS Traffic Engineering")
+    print("This phase demonstrates how the network prioritizes critical traffic over best-effort traffic to handle congestion.")
+    
+    print_subsection_header("Configuring QoS & MPLS...")
+    # Configure QoS for LLQ and CBWFQ on R1
+    qos.configure_llq("R1", "VOIP", priority_queue=True, min_bandwidth=100)
+    qos.configure_cbwfq("R1", "VIDEO", min_bandwidth=150, max_queue_depth=50)
+    
+    # Configure MPLS on R1 -> R2 -> H2 for high-priority traffic
+    routing.configure_mpls_lsp("H1", "H2", ["R1", "R2"], "LSP-A", qos_class="VOIP")
+    print("✅ Router R1 configured with a low-latency queue for VoIP.")
+    print("✅ An MPLS LSP (LSP-A) has been configured for VoIP traffic on the R1 -> R2 path.")
+    
+    # Clean up old flows to reset state for new demo
+    sim.reset_flows()
+    
+    print_subsection_header("Simulating Congestion with Mixed Traffic")
+    print("We will now send a mix of high-priority (VoIP) and low-priority (File Transfer) traffic concurrently.")
+    
+    # High-priority VoIP flow (QoS=2)
+    flow_id_voip = f"VoIP-{uuid.uuid4().hex[:4]}"
+    sim.add_flow("H1", "H2", count=30, qos=2, transport="UDP", app_type="VoIP", flow_id=flow_id_voip)
+    
+    # Low-priority large file transfer flow (QoS=0)
+    flow_id_file = f"FILE-{uuid.uuid4().hex[:4]}"
+    sim.add_flow("H1", "H2", count=50, qos=0, transport="TCP", app_type="File Transfer", flow_id=flow_id_file)
+
+    # Run the concurrent simulation
+    print("🚀 Running simulation. Observe how VoIP packets are delivered quickly despite congestion.")
+    await sim.run_async(speed=0.02)
+    
+    # =========================================================================
+    # Phase 3: Network Failure & Dynamic Resilience
+    # =========================================================================
+    print_section_header("Phase 3: Dynamic Resilience and Self-Healing")
+    print("We will now demonstrate the network's ability to handle failures and re-route traffic dynamically.")
+    
+    print_subsection_header("Simulating Link Failure...")
+    fail_link = ("R1", "R2")
+    net.fail_link(fail_link[0], fail_link[1])
+    print(f"🚨 Simulating a failure on link {fail_link[0]} <-> {fail_link[1]}.")
+    
+    # Reset flows for a new test
+    sim.reset_flows()
+    
+    print_subsection_header("Sending Traffic After Failure")
+    # Send another flow
+    flow_id_fail = f"FAIL-TEST-{uuid.uuid4().hex[:4]}"
+    print(f"➡️ Sending a new flow (ID: {flow_id_fail}) from H1 to H2. This should now use the backup path.")
+    sim.add_flow("H1", "H2", count=20, qos=1, transport="TCP", flow_id=flow_id_fail)
+    
+    # Run the simulation and visualize the path change
+    fail_results = await sim.run_async(speed=0.05)
+    
+    print("✅ The network successfully rerouted traffic via the R1->R3->H2 path, demonstrating resilience.")
+
+    # =========================================================================
+    # Phase 4: Final Analytics & Reporting
+    # =========================================================================
+    print_section_header("Phase 4: Comprehensive Analytics Dashboard")
+    print("Finally, we will showcase the in-depth analytics and visualization capabilities.")
+    
+    # Generate a NetFlow-style report
+    print_subsection_header("Generating a NetFlow report...")
+    analytics.create_flow_records()
+    analytics.analyze_traffic_patterns()
+    analytics.generate_report()
+    print("✅ NetFlow report generated successfully, providing a detailed breakdown of all flows.")
+
+    # Generate and display the performance dashboard
+    print_subsection_header("Generating the final performance dashboard...")
+    
+    # Get the necessary data from the simulator and network objects
+    nodes_data = net.get_nodes()
+    links_data = net.get_links()
+    flows_data = sim.get_flow_summaries()
+    health_metrics = sim.get_health_metrics()
+    
+    # Call the dashboard function from the Visualizer class
+    Visualizer.create_performance_dashboard(nodes_data, links_data, flows_data, health_metrics)
+    
+    print("✅ Dashboard displayed. It provides a comprehensive view of network health, QoS, and utilization.")
+
+    print_section_header("📊 Demonstration Complete")
+    print("Thank you for your attention. We have successfully demonstrated network creation, QoS, resilience, and advanced analytics.")
+    
+if __name__ == "__main__":
+    asyncio.run(run_demo())

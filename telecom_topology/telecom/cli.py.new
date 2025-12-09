@@ -1,0 +1,186 @@
+# telecom/cli.py.new
+from telecom.network import Network
+from telecom.visualizer import Visualizer
+from telecom.models import Flow
+import traceback
+
+
+def start_cli():
+    print("📡 Telecom Network Topology Simulator")
+    print("Type 'help' for list of commands. Type 'exit' to quit.\n")
+
+    try:
+        net = Network(db_password="root")  # update as needed
+    except Exception as e:
+        print(f"⚠️ Fatal error: {e}")
+        print("Could not initialize the network. Please check your database connection.")
+        if hasattr(e, "__traceback__"):
+            traceback.print_tb(e.__traceback__)
+        return
+
+    while True:
+        try:
+            cmd = input(">> ").strip().split()
+            if not cmd:
+                continue
+
+            command = cmd[0].lower()
+
+            if command == "help":
+                print("""
+Available commands:
+  Node Management:
+    add_node <NodeID> <router/switch>     Create a new node
+    fail_node <NodeID>                    Mark node as failed
+    recover_node <NodeID>                 Recover failed node
+    delete_node <NodeID>                  Remove node and its links
+
+  Link Management:
+    add_link <NodeA> <NodeB> <cap> <lat>  Create link between nodes
+    fail_link <NodeA> <NodeB>             Mark link as failed
+    recover_link <NodeA> <NodeB>          Recover failed link
+    delete_link <NodeA> <NodeB>           Remove link
+    reset_loads                           Reset all link loads to 0
+
+  Traffic Simulation:
+    send <src> <dst> [qos] [count]        Send packets with QoS (0-3)
+    simulate_flow <src> <dst> <qos> <rate> <dur> [pat]  
+                                          Simulate traffic flow 
+                                          rate: packets/sec
+                                          dur: seconds
+                                          pat: CBR|BURST|RANDOM
+    send_visual <src> <dst> [qos] [count] Animate packet flow
+
+  Network Analysis:
+    show_network                          Display topology
+    find_path <src> <dst> [qos]          Find paths with QoS
+    metrics                               Show network statistics
+    visualize [filename]                  Draw topology (save PNG/PDF)
+    report                                Generate PDF report
+
+  Other:
+    help                                  Show this help
+    exit                                  Exit program
+""")
+
+            elif command == "visualize":
+                filename = cmd[1] if len(cmd) == 2 else None
+                nodes = net.get_nodes()
+                links = net.get_links()
+                Visualizer.draw_topology(nodes, links, save_as=filename)
+
+            elif command == "recover_node" and len(cmd) == 2:
+                net.recover_node(cmd[1])
+
+            elif command == "recover_link" and len(cmd) == 3:
+                net.recover_link(cmd[1], cmd[2])
+
+            elif command == "add_node" and len(cmd) == 3:
+                net.add_node(cmd[1], cmd[2])
+
+            elif command == "fail_node" and len(cmd) == 2:
+                net.fail_node(cmd[1])
+
+            elif command == "delete_node" and len(cmd) == 2:
+                net.delete_node(cmd[1])
+
+            elif command == "delete_link" and len(cmd) == 3:
+                net.delete_link(cmd[1], cmd[2])
+
+            elif command == "add_link" and len(cmd) == 5:
+                net.add_link(cmd[1], cmd[2], int(cmd[3]), int(cmd[4]))
+
+            elif command == "fail_link" and len(cmd) == 3:
+                net.fail_link(cmd[1], cmd[2])
+
+            elif command == "reset_loads":
+                net.reset_loads()
+
+            elif command == "show_network":
+                net.show_network()
+
+            elif command == "find_path" and len(cmd) >= 3:
+                src, dst = cmd[1], cmd[2]
+                qos = int(cmd[3]) if len(cmd) > 3 else 0
+                print(f"\n📍 Finding path from {src} to {dst} (QoS={qos})...\n")
+                net.find_path(src, dst, qos=qos, max_alternatives=3)
+                print()
+
+            elif command == "send" and len(cmd) >= 3:
+                src, dst = cmd[1], cmd[2]
+                qos = int(cmd[3]) if len(cmd) > 3 else 0
+                count = int(cmd[4]) if len(cmd) > 4 else 1
+                
+                print(f"\n📤 Sending {count} packet(s) from {src} to {dst} (QoS={qos})...\n")
+                result = net.send_packets(src, dst, count=count, qos=qos)
+                
+                print("\n📊 Summary:")
+                print(f"  Delivered: {result['delivered']}/{count} ({100-result['loss_ratio']:.1f}%)")
+                print(f"  Dropped: {result['dropped']}")
+                print(f"  Avg Latency: {result['avg_latency']:.2f}ms")
+                print(f"  Avg Queuing Delay: {result['avg_queuing_delay']:.2f}ms")
+                print()
+
+            elif command == "simulate_flow" and len(cmd) >= 6:
+                src = cmd[1]
+                dst = cmd[2]
+                qos = int(cmd[3])
+                rate = float(cmd[4])
+                duration = int(cmd[5])
+                pattern = cmd[6] if len(cmd) > 6 else "CBR"
+                
+                flow = Flow(src, dst, qos, rate, duration, pattern)
+                print(f"\n🌊 Starting flow simulation:")
+                print(f"  Source: {src}")
+                print(f"  Destination: {dst}")
+                print(f"  QoS: {qos}")
+                print(f"  Rate: {rate} packets/sec")
+                print(f"  Duration: {duration} seconds")
+                print(f"  Pattern: {pattern}\n")
+                
+                net.simulate_flow(flow)
+                
+                print("\n📊 Flow Results:")
+                print(f"  Throughput: {flow.get_throughput():.2f} packets/sec")
+                print(f"  Loss Ratio: {flow.get_loss_ratio():.2f}%")
+                print(f"  Avg Latency: {flow.get_avg_latency():.2f}ms")
+                print(f"  Avg Jitter: {flow.get_avg_jitter():.2f}ms\n")
+
+            elif command == "send_visual" and len(cmd) >= 3:
+                src, dst = cmd[1], cmd[2]
+                qos = int(cmd[3]) if len(cmd) > 3 else 0
+                count = int(cmd[4]) if len(cmd) > 4 else 1
+                
+                print(f"\n🎬 Animating {count} packet(s) from {src} to {dst} (QoS={qos})...\n")
+                result = net.send_packets(src, dst, count=count, qos=qos, visualize=True)
+                
+                print("\n📊 Summary:")
+                print(f"  Success Rate: {100-result['loss_ratio']:.1f}%")
+                print(f"  Avg Latency: {result['avg_latency']:.2f}ms")
+                print()
+
+            elif command == "metrics":
+                net.show_metrics()
+
+            elif command == "report":
+                filename = cmd[1] if len(cmd) > 1 else "network_report.pdf"
+                net.generate_report(filename)
+                print(f"📄 Report generated: {filename}")
+
+            elif command == "exit":
+                print("👋 Exiting Telecom Simulator...")
+                break
+
+            else:
+                print("❌ Invalid command. Type 'help' to see available options.")
+
+        except KeyboardInterrupt:
+            print("\n👋 Exiting Telecom Simulator...")
+            break
+        except Exception as e:
+            print(f"⚠️ Error executing command: {e}")
+            print("Type 'help' to see available commands.")
+
+
+if __name__ == "__main__":
+    start_cli()

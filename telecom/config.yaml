@@ -1,0 +1,31 @@
+# Network Simulation Configuration
+
+# Simulation parameters
+simulation_tick_rate: 0.001  # seconds
+max_packet_size: 1500       # bytes
+buffer_size: 1000          # packets
+default_link_capacity: 1000 # Mbps
+propagation_speed: 200000   # km/s
+
+# QoS configurations
+qos_priorities:
+  VOICE: 1
+  VIDEO: 2
+  DATA: 3
+
+qos_bandwidth_allocation:
+  VOICE: 0.2  # 20%
+  VIDEO: 0.5  # 50%
+  DATA: 0.3   # 30%
+
+# Routing configurations
+max_paths: 3
+path_cost_weights:
+  latency: 0.4
+  bandwidth: 0.3
+  utilization: 0.2
+  hop_count: 0.1
+
+# Visualization configurations
+visualization_update_rate: 0.5  # seconds
+enable_advanced_metrics: true

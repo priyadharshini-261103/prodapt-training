@@ -1,0 +1,252 @@
+# test_all.py
+"""
+Comprehensive Test Runner for Telecom Network Simulator
+-------------------------------------------------------
+This script walks through the full functionality of the simulator:
+1. Database setup
+2. Topology creation
+3. Traffic simulation
+4. QoS + Congestion scenarios
+5. Analytics & dashboards
+
+Console shows explanations, while plots show visualizations.
+"""
+
+import asyncio
+import matplotlib.pyplot as plt
+from telecom.network import Network
+from telecom.simulator import Simulator
+from telecom.visualizer import Visualizer
+from telecom.advanced_qos import AdvancedQoS
+from telecom.analytics import NetworkAnalytics
+from telecom.mysql_storage import MySQLStorage
+import random
+
+
+async def main():
+    print("\n🚀 TELECOM NETWORK SIMULATOR – QUICK TEST RUN 🚀\n")
+    print("This test will demonstrate all features of the project step by step.\n")
+
+    # Initialize modules
+    net = Network(host="localhost", user="root", password="root", database="telecom")
+    sim = Simulator(net)
+    qos = AdvancedQoS()
+    analytics = NetworkAnalytics()
+    db = MySQLStorage()
+
+    # Reset DB
+    print("=== STEP 1: RESET DATABASE ===")
+    net.reset_database()
+    print("✅ Database reset complete\n")
+
+    # Add nodes
+    print("=== STEP 2: BUILDING NETWORK TOPOLOGY ===")
+    nodes = [
+        ("CORE1", "ROUTER"), ("CORE2", "ROUTER"),
+        ("DIST1", "ROUTER"), ("DIST2", "ROUTER"),
+        ("ACC1", "SWITCH"), ("ACC2", "SWITCH"), ("ACC3", "SWITCH"),
+        ("WEB1", "HOST"), ("DB1", "HOST"),
+        ("CLIENT1", "HOST"), ("CLIENT2", "HOST")
+    ]
+    for n, t in nodes:
+        net.add_node(n, t)
+    print("✅ Added all nodes")
+    
+    # Quick topology visualization
+    analytics.visualize_network(net)
+    plt.pause(0.5)
+    plt.close()
+
+    # Add links
+    print("\n=== STEP 3: CONNECTING NODES ===")
+    links = [
+        ("CORE1", "DIST1", 10000, 2), ("CORE1", "DIST2", 10000, 2),
+        ("CORE2", "DIST1", 10000, 2), ("CORE2", "DIST2", 10000, 2),
+        ("DIST1", "ACC1", 1000, 5), ("DIST1", "ACC2", 1000, 5),
+        ("DIST2", "ACC2", 1000, 5), ("DIST2", "ACC3", 1000, 5),
+        ("ACC1", "WEB1", 100, 1), ("ACC2", "DB1", 100, 1),
+        ("ACC2", "CLIENT1", 100, 1), ("ACC3", "CLIENT2", 100, 1)
+    ]
+    for a, b, cap, lat in links:
+        net.add_link(a, b, capacity=cap, latency=lat)
+    print("✅ Added all links")
+
+    # Quick network visualization
+    sim.show_network()
+    plt.pause(0.5)
+    plt.close()
+
+    # Normal traffic simulation
+    print("\n=== STEP 4: TRAFFIC SIMULATION – Normal Conditions ===")
+    sim.add_flow("CLIENT1", "CLIENT2", count=2, qos=2, transport="TCP", flow_id="F1", app_type="VoIP")
+    sim.add_flow("WEB1", "CLIENT1", count=2, qos=1, transport="UDP", flow_id="F2", app_type="Video")
+    sim.add_flow("DB1", "CLIENT2", count=2, qos=0, transport="UDP", flow_id="F3", app_type="Bulk")
+    await sim.run(speed=0.1)
+    sim.summarize_flows()
+    sim.clear_flows()
+
+    # Congestion test
+    print("\n=== STEP 5: CONGESTION TESTING ===")
+    # Create severe bottleneck
+    net.delete_link("DIST1", "ACC2")
+    net.add_link("DIST1", "ACC2", capacity=5, latency=20)  # Very limited capacity
+    
+    # Test all QoS levels with higher packet counts
+    print("\nSending high volume of traffic through bottleneck link...")
+    
+    # High priority VoIP traffic (Should mostly get through)
+    sim.add_flow("WEB1", "CLIENT1", count=10, qos=2, transport="TCP", flow_id="F_VOIP1", app_type="VoIP")
+    sim.add_flow("DB1", "CLIENT1", count=10, qos=2, transport="TCP", flow_id="F_VOIP2", app_type="VoIP")
+    
+    # Medium priority Video traffic (Some packets might be dropped)
+    sim.add_flow("WEB1", "CLIENT1", count=20, qos=1, transport="UDP", flow_id="F_VIDEO1", app_type="Video")
+    sim.add_flow("DB1", "CLIENT1", count=20, qos=1, transport="UDP", flow_id="F_VIDEO2", app_type="Video")
+    
+    # Low priority Bulk traffic (Most likely to be dropped)
+    sim.add_flow("WEB1", "CLIENT1", count=30, qos=0, transport="TCP", flow_id="F_BULK1", app_type="Bulk")
+    sim.add_flow("DB1", "CLIENT1", count=30, qos=0, transport="UDP", flow_id="F_BULK2", app_type="Bulk")
+    
+    await sim.run(speed=0.1)
+    print("\n📊 Flow Performance under Congestion:")
+    sim.summarize_flows()
+    sim.clear_flows()
+
+    # Comprehensive failure testing
+    print("\n=== STEP 6: FAILURE TESTING ===")
+    
+    # Test critical path failure
+    print("\nTesting critical path failure and rerouting...")
+    # First get a working path (with retries)
+    max_attempts = 3
+    initial_path = None
+    
+    for attempt in range(max_attempts):
+        print(f"\nAttempt {attempt + 1} to establish initial path...")
+        sim.add_flow("WEB1", "CLIENT1", count=3, qos=2, transport="TCP", 
+                    flow_id=f"PATH_TEST_{attempt}", app_type="VoIP")
+        await sim.run(speed=0.2)  # Slightly slower to allow for TCP retries
+        initial_path = sim.get_last_path(f"PATH_TEST_{attempt}")
+        sim.clear_flows()
+        
+        if initial_path:
+            print(f"Success! Found path: {' -> '.join(initial_path)}")
+            break
+        else:
+            print("No path found, retrying...")
+    
+    if initial_path and len(initial_path) > 2:
+        # Fail a node in the middle of the path
+        critical_node = initial_path[len(initial_path)//2]
+        print(f"\nFailing critical node: {critical_node}")
+        net.fail_node(critical_node)
+        
+        # Try to send traffic through the failed node
+        sim.add_flow("WEB1", "CLIENT1", count=5, qos=2, transport="TCP",
+                    flow_id="FAIL_TEST1", app_type="VoIP")
+        await sim.run(speed=0.1)
+        print("\nFlow performance after node failure:")
+        sim.summarize_flows()
+        
+        # Recover the node
+        print(f"\nRecovering node: {critical_node}")
+        net.recover_node(critical_node)
+    
+    # Test multiple link failures
+    print("\nTesting multiple link failures...")
+    net.fail_link("DIST1", "ACC1")
+    net.fail_link("DIST1", "ACC2")
+    sim.add_flow("WEB1", "CLIENT1", count=5, qos=1, transport="UDP",
+                flow_id="FAIL_TEST2", app_type="Video")
+    await sim.run(speed=0.1)
+    print("\nFlow performance after multiple link failures:")
+    sim.summarize_flows()
+    
+    # Test recovery and path restoration
+    print("\nTesting network recovery...")
+    net.recover_link("DIST1", "ACC1")
+    net.recover_link("DIST1", "ACC2")
+    sim.add_flow("WEB1", "CLIENT1", count=5, qos=1, transport="UDP",
+                flow_id="RECOVERY_TEST", app_type="Video")
+    await sim.run(speed=0.1)
+    print("\nFlow performance after recovery:")
+    sim.summarize_flows()
+
+    # Recovery
+    net.recover_node("CORE1")
+    net.recover_link("DIST1", "ACC1")
+    sim.clear_flows()
+
+    # Edge cases - quick run
+    print("\n=== STEP 7: EDGE CASES ===")
+    
+    print("\n🔄 Testing TTL expiry...")
+    # Test with very low TTL (packets should be dropped)
+    sim.add_flow("WEB1", "CLIENT2", count=3, qos=2, transport="TCP",
+                flow_id="TTL_TEST_1", app_type="Test", ttl=1)
+    # Test with normal TTL (packets should go through)
+    sim.add_flow("WEB1", "CLIENT2", count=3, qos=2, transport="TCP",
+                flow_id="TTL_TEST_2", app_type="Test", ttl=16)
+    
+    await sim.run(speed=0.1)
+    print("\n📊 TTL Test Results:")
+    sim.summarize_flows()
+    sim.clear_flows()
+    
+    print("\n🔄 Testing mixed traffic load...")
+    # Test different QoS levels and protocols
+    for i in range(3):
+        sim.add_flow("WEB1", "CLIENT1", count=3, qos=i, transport="TCP",
+                    flow_id=f"EDGE_TCP_{i}", app_type="Test")
+        sim.add_flow("WEB1", "CLIENT1", count=3, qos=i, transport="UDP",
+                    flow_id=f"EDGE_UDP_{i}", app_type="Test")
+    
+    await sim.run(speed=0.1)
+    print("\n📊 Mixed Traffic Results:")
+    sim.summarize_flows()
+    sim.clear_flows()
+
+    # Final health check
+    print("\n=== FINAL NETWORK HEALTH ===")
+    health = net.get_link_health_metrics()
+    for h in health:
+        print(f"   {h['link_id']}: Health={h['health_score']}%")
+
+    print("\n✅ Quick Test Run Complete!")
+
+    # Test multi-path routing
+    print("\n=== STEP 8: MULTI-PATH ROUTING TEST ===")
+    print("\nTesting multi-path packet distribution...")
+    
+    # Ensure we have multiple viable paths
+    net.recover_all_nodes()
+    net.recover_all_links()
+    
+    # Set up parallel paths through CORE1 and CORE2
+    for core in ["CORE1", "CORE2"]:
+        net.update_link_capacity(core, "DIST1", 5000)
+        net.update_link_capacity(core, "DIST2", 5000)
+    
+    # Send high-bandwidth flow that should use multiple paths
+    print("\nSending high-bandwidth flow that should split across paths:")
+    sim.add_flow("WEB1", "CLIENT2", count=20, qos=2, transport="UDP",
+                flow_id="MULTI_PATH_TEST", app_type="Video")
+    
+    await sim.run(speed=0.1)
+    print("\n📊 Multi-path Test Results:")
+    sim.summarize_flows()
+    
+    # Analyze path distribution
+    paths_used = {}
+    for stat in net._flow_stats.get("MULTI_PATH_TEST", []):
+        if "path" in stat:
+            path_key = "->".join(stat["path"])
+            paths_used[path_key] = paths_used.get(path_key, 0) + 1
+    
+    print("\nPath Distribution:")
+    for path, count in paths_used.items():
+        print(f"  {path}: {count} packets")
+    
+    sim.clear_flows()
+   
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,54 @@
+1. Mini “Insights” or Recommendation Widget
+
+Purpose: Give the dashboard a touch of AI or personalization.
+
+Example:
+
+“You’ve used 85% of your data — consider upgrading to 2GB/day plan.”
+
+“You saved ₹120 last month using the weekend offer.”
+
+Implementation:
+
+Use static logic or call your /ai/query endpoint with a small prompt.
+
+Place it just above “Recent Notifications”.
+
+🔹 2. Usage Graphs (Simple Visualization)
+
+Show a line or bar chart (e.g., recharts or chart.js) for:
+
+Daily data consumption over the last 7 days
+
+Call minutes used per day
+
+SMS count trend
+
+Adds analytics depth and makes your dashboard visually rich.
+
+
+
+in renewal page 
+🔹 1. Add an Expiry Progress Bar
+
+Visually show time remaining before expiry.
+Example:
+
+“Your plan expires in 4 days”
+▓▓▓▓▓░░░░░ (70%)
+
+You can calculate progress as:
+progress = (daysUsed / totalDays) * 100
+
+It makes the page dynamic and visually appealing.
+
+🔹 3. Interactive Notification Actions
+
+Where possible, let users take action directly from the notification card.
+
+Example:
+
+Notification	Action
+“Plan expires in 2 days.”	[Renew Now]
+“Payment failed for last order.”	[Retry Payment]
+“Offer: 10% off data pack.”	[View Offer]

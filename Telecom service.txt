@@ -1,0 +1,75 @@
+Customer class
+constructor for saving the customer details like customer id, name, phno, email, address
+and setting plan,usage,billing,payment as none for initializing
+having function to display customer details
+
+Plan class
+constructor for saving plan details like plan id, plan name, type, price, data limit, call limit
+function to print plan details
+
+Usage class
+constructors with initializing data used, call limit as zero
+if customer used data or call having function to increment it and add it
+function to display current used status
+
+Bill class
+constructor with bill id, xbase price and total due
+function to calculate overdue 
+if usage > plan's limit we need to add it to the base price and return the total due
+function to display bill
+
+Payment class
+constructor with paid status, mode of payment and amount paid
+function to check for payment correctly done as per bill
+payment function to save the payment details 
+function to print payment details
+
+Main Program
+main menu
+1.Add customer
+2.assign plan on recharge
+3.track/add usage
+4.get bill
+5.make payment
+6.display customer info
+7.exit
+
+if choice == 1
+get inputs of customer details
+create object for customer class 
+add to customer dictionary using customer id as a key
+
+if choice == 2
+get input of customer id
+if that customer exist we need get plan details 
+we need to create object for plan, bill, payment, usage
+link it to the customer 
+
+if choice == 3 
+get choice of add or track from customer 
+get customer id if it exist
+to add usage call add usage function and give input using its object
+to track using display function track the usage details based on customer id
+
+if choice == 4
+get input of customer id
+if customer and plan exist
+check for overdue on usage limit and generate bill
+
+if choice == 5
+get input of customer id 
+if customer and plan exist 
+get the mode of payment details 
+check with payment status and billing details matches the paid amount
+and print the payment status
+
+if  choice == 6
+get customer id
+and print customer info from the dictionary
+
+if choice == 7 
+exit 
+ 
+
+
+  
